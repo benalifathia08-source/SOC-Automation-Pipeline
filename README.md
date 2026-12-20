@@ -270,3 +270,6 @@ Prerequisites: a Wazuh 4.14 server with agents, an Ubuntu VM with Docker for n8n
 ## Lab
 
 VMware NAT network 192.168.145.0/24: Wazuh 4.14 server (.128), an Ubuntu "tools" VM running n8n 2.42.6 in Docker (.20), and the domain controller DC01 (.10) from the AD lab. Nothing is exposed to the internet.
+
+---
+**Author:** Fathia Ben Ali · [LinkedIn](https://www.linkedin.com/in/fathia-ben-ali) · [All projects](https://github.com/benalifathia08-source)
