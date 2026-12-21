@@ -36,7 +36,7 @@ if (decision.approved) {
     decision.refused = 'this alert has no automated action';
   }
   if (request) Object.assign(request, { agent_id: f.agent.id, agent_name: f.agent.name });
-  // Playbook B asks for a second step: type the account name (Fathia's design: friction where it hurts most)
+  // Playbook B asks for a second step: type the account name (friction where it hurts most)
   if (request?.kind === 'disable') {
     const md = (v) => String(v).replace(/([_*`\[])/g, '\\$1');
     request.confirm_text = [

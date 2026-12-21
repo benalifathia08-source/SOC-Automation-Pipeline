@@ -4,7 +4,7 @@
 
 | Fact | Type | Meaning |
 |---|---|---|
-| `f.playbook` | `'A'`, `'B'` or `null` | A = SSH brute force from the internet (rules 5712, 5720, 5763). B = privileged group changed by a non-approved account (Project 1 rule 100505). `null` = not mapped to a playbook: reported only, never acted on |
+| `f.playbook` | `'A'`, `'B'` or `null` | A = SSH brute force from the internet (rules 5712, 5720, 5763). B = privileged group changed by a non-approved account (rule 100505 of my AD Identity Detection Lab). `null` = not mapped to a playbook: reported only, never acted on |
 | `f.alert.rule_id` | string | Wazuh rule ID, e.g. `'5712'` |
 | `f.alert.rule_level` | number | Wazuh rule level, 0–16 |
 | `f.alert.description` | string | Rule description |

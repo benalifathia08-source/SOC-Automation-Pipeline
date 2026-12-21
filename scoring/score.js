@@ -12,7 +12,7 @@
 // Test your table: scripts/Test-Scoring.ps1 (runs tests/scoring/fixtures.json and shows each score).
 // The pipeline picks up a change when the workflow is re-imported (scripts/Deploy-Workflow.ps1).
 
-// Table written by Fathia (2026-10-09). Design choices: README.md (Scoring).
+// Table by Fathia Ben Ali (2026-10-09). Design choices: README.md (Scoring).
 
 // Total points -> severity. Below 30 = low.
 const SEVERITY_THRESHOLDS = { medium: 30, high: 60, critical: 90 };

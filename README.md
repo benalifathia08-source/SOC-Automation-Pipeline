@@ -12,7 +12,7 @@ A home-lab version of how a SOC automates triage while keeping a human in charge
 | **Live tests** | approve, reject, double click, late click, timeouts, wrong typed name, protected accounts, undo, block expiry, a real outage: all behave safely |
 | **Guardrails** | allowlist and protected accounts checked twice, least-privilege API user, verified TLS, every action reversible and proven, full audit trail in Wazuh |
 
-Built over five milestones. Everything is free to run (open-source tools and free API tiers).
+Everything is free to run (open-source tools and free API tiers).
 
 ---
 
@@ -133,7 +133,7 @@ The pipeline can block IPs and disable accounts, so it is a target in its own ri
 
 ## Scoring
 
-The table was written by the analyst (Fathia) and lives in [`scoring/score.js`](scoring/score.js). Every fact it can use is documented in [`scoring/FACTS.md`](scoring/FACTS.md), and 14 test cases in [`tests/scoring/fixtures.json`](tests/scoring/fixtures.json) lock its behaviour (`scripts/Test-Scoring.ps1`).
+I wrote the points table; it lives in [`scoring/score.js`](scoring/score.js). Every fact it can use is documented in [`scoring/FACTS.md`](scoring/FACTS.md), and 14 test cases in [`tests/scoring/fixtures.json`](tests/scoring/fixtures.json) lock its behaviour (`scripts/Test-Scoring.ps1`).
 
 | Rule | Points | Why |
 |---|---|---|
@@ -156,7 +156,7 @@ Severity: 30+ medium, 60+ high, 90+ critical. High and critical are offered Appr
 
 ## Before / after
 
-The same two attacks handled **by hand** (pipeline switched off; the analyst watches the Wazuh dashboard, checks the IP on the three sites or the account in AD, and runs the block or the disable herself) and **with the pipeline** (the analyst only reacts on Telegram). Each attack started at a hidden random moment; T0 (the Wazuh alert) and T3 (containment in place, logged by Wazuh: rule 651 for the block, event 4725 for the account) are Wazuh timestamps in both modes. Method and checklist: [`docs/manual-baseline.md`](docs/manual-baseline.md); every run: [`metrics/baseline-runs.csv`](metrics/baseline-runs.csv); table built by [`metrics/summarize.py`](metrics/summarize.py).
+The same two attacks handled **by hand** (pipeline switched off; I watched the Wazuh dashboard, checked the IP on the three sites or the account in AD, and ran the block or the disable myself) and **with the pipeline** (I only reacted on Telegram). Each attack started at a hidden random moment; T0 (the Wazuh alert) and T3 (containment in place, logged by Wazuh: rule 651 for the block, event 4725 for the account) are Wazuh timestamps in both modes. Method and checklist: [`docs/manual-baseline.md`](docs/manual-baseline.md); every run: [`metrics/baseline-runs.csv`](metrics/baseline-runs.csv); table built by [`metrics/summarize.py`](metrics/summarize.py).
 
 | Playbook | Mode | Alert → containment, median (range) | Runs |
 |---|---|---|---|
@@ -266,6 +266,7 @@ Prerequisites: a Wazuh 4.14 server with agents, an Ubuntu VM with Docker for n8n
 - [Wazuh](https://wazuh.com) (GPLv2): SIEM, rules and the stock `firewall-drop` response. The integration reuses Wazuh's own Python launcher on the server; it is copied there by the installer, not stored in this repository.
 - [n8n](https://n8n.io) (Sustainable Use License): self-hosted for this lab; no n8n code is included here.
 - Threat intelligence: [AbuseIPDB](https://www.abuseipdb.com), [VirusTotal](https://www.virustotal.com) (free public API, non-commercial use), [AlienVault OTX](https://otx.alienvault.com). Test IPs came from the [blocklist.de](https://www.blocklist.de) SSH list; the list itself is not in this repository.
+- **This project:** my code, rules and documentation are under the [MIT License](LICENSE).
 
 ## Lab
 
