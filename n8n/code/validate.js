@@ -11,9 +11,13 @@ store.seen = store.seen || {};
 store.cache = store.cache || {};
 const now = Date.now();
 
-// Forget old dedupe entries and stale cache entries
+// An entry holds for DEDUPE_MINUTES once its message was delivered (handoff.js sets "delivered"), and only for
+// PENDING_MINUTES before that: if Telegram fails, the next alert must get through.
+const active = (v) => now - v.first <= (v.delivered ? DEDUPE_MINUTES : PENDING_MINUTES) * 60000;
+
+// Forget entries nobody needs any more (kept for a second window, to report the hidden repeats) and stale cache entries
 for (const [k, v] of Object.entries(store.seen)) {
-  if (now - v.first > DEDUPE_MINUTES * 60000) delete store.seen[k];
+  if (now - v.first > 2 * DEDUPE_MINUTES * 60000) delete store.seen[k];
 }
 for (const [k, v] of Object.entries(store.cache)) {
   if (now - v.fetched > CACHE_HOURS * 3600000) delete store.cache[k];
@@ -31,12 +35,19 @@ const ip = classifyIp(d.srcip ?? win.ipAddress);
 // Playbook B acts on the account that made the change (the "actor"); the added member is context
 const user = classifyUser(playbook === 'B' ? win.subjectUserName : (d.srcuser ?? d.dstuser));
 
-const key = playbook === 'A' ? `A|${ip?.value}` : playbook === 'B' ? `B|${user?.name}` : `-|${ruleId}|${agentName}`;
-if (store.seen[key]) {
-  store.seen[key].count += 1;
+// What counts as "the same case". The same IP on another machine, or the same actor changing another group or
+// adding another member, is a new event and must be reported.
+const low = (v) => String(v ?? '').slice(0, 200).toLowerCase();
+const key = JSON.stringify(
+  playbook === 'A' ? ['A', low(ip?.value), low(agentName)]
+    : playbook === 'B' ? ['B', low(user?.name), low(win.targetUserName), low(win.memberName ?? win.memberSid), low(agentName)]
+      : ['-', ruleId, low(agentName)]);
+const previous = store.seen[key];
+if (previous && active(previous)) {
+  previous.count += 1;
   return [];
 }
-store.seen[key] = { first: now, count: 1 };
+store.seen[key] = { first: now, count: 1, delivered: false };
 
 const cached = ip?.valid && ip.public ? store.cache[ip.value] : undefined;
 const facts = {
@@ -61,6 +72,8 @@ const facts = {
   group: playbook === 'B' ? String(win.targetUserName ?? '').slice(0, 64) : null,
   intel: cached ? { ...cached.intel, cached: true } : null,
   lookup: playbook === 'A' && !!ip?.valid && ip.public && !cached,
+  dedupe_key: key,
+  hidden_repeats: previous ? previous.count - 1 : 0,   // since the last message about this case
   sent_at: String(body.sent_at ?? '').slice(0, 40),
   received_at: new Date(now).toISOString(),
 };

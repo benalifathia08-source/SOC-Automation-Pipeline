@@ -30,6 +30,7 @@ const DISABLE_COMMAND = 'soc-disable-account0';    // DC01: disables one account
 const APPROVAL_MINUTES = 15;                       // no answer within this time = no action
 const CONFIRM_MINUTES = 5;                         // playbook B: typed confirmation after Approve, or no action
 
-const DEDUPE_MINUTES = 60;   // same playbook + same IP/account within this window: one message only
+const DEDUPE_MINUTES = 60;   // the same case (see "key" in validate.js) within this window: one message only
+const PENDING_MINUTES = 5;   // a case whose message was never delivered stops counting as seen after this time
 const CACHE_HOURS = 24;      // reuse reputation results for this long (saves API quota)
 const CACHE_MAX = 500;       // cache entries kept at most

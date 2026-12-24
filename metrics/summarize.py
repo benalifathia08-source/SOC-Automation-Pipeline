@@ -11,6 +11,7 @@ import csv
 import datetime as dt
 import re
 import statistics
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -94,4 +95,5 @@ lines += ['', 'What the columns mean: manual = alert→noticed, noticed→decide
           'Not counted: ' + '; '.join(excluded) + '.']
 out = '\n'.join(lines) + '\n'
 (HERE / 'summary.md').write_text(out, encoding='utf-8')
+sys.stdout.reconfigure(encoding='utf-8')   # Windows uses cp1252 when the output is redirected
 print(out)

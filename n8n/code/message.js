@@ -24,6 +24,8 @@ if (f.user) lines.push(`${f.playbook === 'B' ? 'Actor' : 'User'}: <code>${esc(f.
 if (f.member) lines.push(`Member added: ${esc(f.member)}`);
 if (f.group) lines.push(`Group: ${esc(f.group)}`);
 
+if (f.hidden_repeats > 0) lines.push(`Repeats not shown since the last message: ${f.hidden_repeats}`);
+
 lines.push('');
 lines.push('<b>Why</b>');
 if (v.reasons.length === 0) lines.push('• no scoring rule matched');

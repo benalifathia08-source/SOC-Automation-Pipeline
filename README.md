@@ -6,8 +6,8 @@ A home-lab version of how a SOC automates triage while keeping a human in charge
 
 | | |
 |---|---|
-| **Alert → containment, playbook A** (SSH brute force → block the IP) | **2 min 08 s by hand → 25 s with the pipeline** (medians) |
-| **Alert → containment, playbook B** (privileged AD group changed → disable the account) | **1 min 05 s by hand → 26 s with the pipeline**, including a typed confirmation |
+| **Alert → containment, playbook A** (SSH brute force → block the IP) | **2 min 08 s by hand → 25 s with the pipeline** (medians of 5 and 3 runs, one analyst, replayed attack logs) |
+| **Alert → containment, playbook B** (privileged AD group changed → disable the account) | **1 min 05 s by hand → 26 s with the pipeline** (medians of 3 and 3 runs), including a typed confirmation |
 | **Machine time** | about 3 s before the analyst sees the alert, 1–3 s after the approval; the rest is the human decision |
 | **Live tests** | approve, reject, double click, late click, timeouts, wrong typed name, protected accounts, undo, block expiry, a real outage: all behave safely |
 | **Guardrails** | allowlist and protected accounts checked twice, least-privilege API user, verified TLS, every action reversible and proven, full audit trail in Wazuh |
@@ -93,7 +93,7 @@ Approve is only step 1: the account is disabled after its exact name is typed in
 
 1. **Wazuh** raises an alert. A custom integration (`wazuh/integrations/custom-n8n.py`) forwards only the playbook rules to n8n.
 2. **n8n webhook** accepts it only from the Wazuh server's IP **and** with the shared secret.
-3. **Validate and dedupe:** IPs and account names are used only if they pass strict checks (alerts carry attacker-controlled text). The same IP or account within 60 minutes produces one message.
+3. **Validate and dedupe:** IPs and account names are used only if they pass strict checks (alerts carry attacker-controlled text). The same case within 60 minutes produces one message: the same IP on the same machine, or the same account making the same group change. A different machine, group or added member is a new message. A case only counts as reported once Telegram has accepted its message, and the next message says how many repeats were not shown.
 4. **Enrich:** public IPs go to AbuseIPDB, VirusTotal and OTX, cached for 24 h. Private and reserved addresses never leave the lab.
 5. **Score:** an explainable points table → low / medium / high / critical, with every reason listed (see Scoring).
 6. **Telegram:** severity, reasons, reputation with links, and the proposed action. Low severity arrives silently.
@@ -179,7 +179,8 @@ The same two attacks handled **by hand** (pipeline switched off; I watched the W
 |---|---|
 | 3 IPs from the blocklist.de SSH list (211.253.x.x KR, 203.128.x.x PK, 200.73.x.x AR) | All **HIGH, 85**: AbuseIPDB 100%, VirusTotal 7–12 malicious; block proposed |
 | 1.1.1.1 (clean, allowlisted) | **LOW, −20**: whitelisted by AbuseIPDB; "no action: allowlisted" |
-| The same IP again within 60 minutes | Suppressed: no lookups, no message |
+| The same IP again on the same machine within 60 minutes | Suppressed: no lookups, no message |
+| Dedupe logic, offline (`node tests/dedupe/run.js`) | 10/10: other machine, group or member is reported; a failed Telegram message does not hide the next alert; hidden repeats are counted |
 | Reserved address 203.0.113.52 | No lookups ("never leaves the lab"); no action |
 | Webhook without the secret, with a wrong one, or with the right one from another IP | Rejected (403) |
 
@@ -221,7 +222,9 @@ Attacks are **replayed log lines** (playbook A) or a scripted misuse of a delega
 
 **Response**
 - Playbook B disables the actor but does not undo its change: the member it added stays in the privileged group until an administrator removes it. *Fix later:* a "remove the added member" action under the same approval.
-- Tier-0 accounts are never disabled automatically, by design: a compromised admin account is handled by hand.
+- Tier-0 accounts are never disabled automatically, by design: a compromised admin account is handled by hand. The same is true for every `svc_*` and `adm.*` account, and service accounts are a common target, so these alerts need a fast human answer.
+- Repeats of a case are counted, but only shown with its next message. If the case never comes back after the window, the count stays unseen (the alerts themselves are in Wazuh).
+- An earlier version used only the IP or only the account as the key, so a second machine or a second group change within the hour was hidden.
 - Containment waits for a human: when nobody answers, nothing happens (this happened twice in testing). *Fix later:* escalate to a second approver or an on-call channel after a few minutes.
 - Approvals work only from a device on the lab network, because the buttons open n8n there. *Fix later:* reach n8n through a VPN such as WireGuard, behind TLS, to approve from a phone.
 
@@ -229,7 +232,7 @@ Attacks are **replayed log lines** (playbook A) or a scripted misuse of a delega
 - If n8n itself is down, nobody is paged (Wazuh still has the original alerts). *Fix later:* a Wazuh-side check that the pipeline log keeps receiving lines.
 - n8n runs over plain HTTP inside the lab's NAT network. *Fix later:* a TLS reverse proxy, secure cookies back on.
 - n8n keeps webhook request headers, including the shared secret, in its execution history (pruned after 14 days). *Fix later:* Wazuh signs each request with an HMAC of the body.
-- Two alerts for the same IP arriving within milliseconds can both pass dedupe. *Fix later:* one production execution at a time (`N8N_CONCURRENCY_PRODUCTION_LIMIT=1`).
+- Two alerts for the same case can both pass dedupe when the second arrives while the first is still being processed. *Fix later:* one production execution at a time (`N8N_CONCURRENCY_PRODUCTION_LIMIT=1`).
 - Telegram's API occasionally answers slowly (once 33 s instead of ~0.35 s), which delays the alert.
 
 **Coverage**

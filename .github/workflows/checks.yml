@@ -1,0 +1,22 @@
+# Offline checks: scoring and dedupe logic. The full pipeline is tested live in the lab, which GitHub cannot reach.
+name: checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scoring fixtures
+        run: |
+          { cat scoring/score.js; echo; echo -n 'const FIXTURES = '; cat tests/scoring/fixtures.json; echo ';'; cat tests/scoring/runner.js; } | node -
+      - name: Dedupe logic
+        run: node tests/dedupe/run.js
+      - name: Metrics table matches the raw runs
+        run: python3 metrics/summarize.py > /dev/null && git diff --exit-code metrics/summary.md
