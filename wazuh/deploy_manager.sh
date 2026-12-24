@@ -14,7 +14,7 @@
 #      - command "soc-disable-account" (soc-disable-account.cmd on DC01), published the same way as
 #        "soc-disable-account0" (no timeout: an account stays disabled until an administrator re-enables it)
 #   5. ufw: the Wazuh API (55000) reachable from the tools VM only
-#   6. Config tests, manager restart, check that the agents' ar.conf lists soc-block<timeout>
+#   6. Config tests (rules and ossec.conf are put back if one fails), manager restart, check that the agents' ar.conf lists soc-block<timeout>
 set -e
 OSSEC=/var/ossec
 SRC=$(cd "$(dirname "$0")" && pwd)
@@ -39,6 +39,19 @@ else
 fi
 chown root:wazuh $OSSEC/etc/n8n_webhook.secret
 chmod 640 $OSSEC/etc/n8n_webhook.secret
+
+RULES=$OSSEC/etc/rules/soc_pipeline_rules.xml
+CONF=$OSSEC/etc/ossec.conf
+SAVED=$(mktemp -d)
+cp -a $CONF "$SAVED/ossec.conf"
+[ ! -f $RULES ] || cp -a $RULES "$SAVED/rules.xml"
+restore() {
+    cp -a "$SAVED/ossec.conf" $CONF
+    if [ -f "$SAVED/rules.xml" ]; then cp -a "$SAVED/rules.xml" $RULES; else rm -f $RULES; fi
+    rm -rf "$SAVED"
+    echo "error: check failed, previous rules and ossec.conf restored, manager not restarted" >&2
+}
+trap restore EXIT
 
 echo "== rules"
 install -m 660 -o wazuh -g wazuh "$SRC/rules/soc_pipeline_rules.xml" $OSSEC/etc/rules/soc_pipeline_rules.xml
@@ -96,8 +109,14 @@ s = s[:i] + block + s[i:]
 open(path, "w").write(s)
 EOF
 grep -n "BEGIN soc-pipeline" $OSSEC/etc/ossec.conf
-$OSSEC/bin/wazuh-analysisd -t
+# Wazuh only warns about a broken rule, skips it and reports success, so read the warnings too
+if ! CHECK=$($OSSEC/bin/wazuh-analysisd -t 2>&1) || grep -qE "ERROR|CRITICAL|Invalid|ignored" <<< "$CHECK"; then
+    echo "$CHECK" >&2
+    exit 1
+fi
 $OSSEC/bin/wazuh-integratord -t 2>&1 || { echo "integratord config test failed"; exit 1; }
+trap - EXIT
+rm -rf "$SAVED"
 
 echo "== firewall: Wazuh API from the tools VM only"
 ufw allow from $TOOLS_VM to any port 55000 proto tcp comment 'wazuh api from n8n' > /dev/null

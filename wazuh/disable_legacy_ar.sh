@@ -37,11 +37,17 @@ open(path, "w").write(s)
 print("block commented out")
 EOF
 grep -n -A9 "DISABLED by Project 3" $CONF
-/var/ossec/bin/wazuh-analysisd -t
+# Wazuh only warns about a broken rule, skips it and reports success, so read the warnings too
+if ! CHECK=$(/var/ossec/bin/wazuh-analysisd -t 2>&1) || grep -qE "ERROR|CRITICAL|Invalid|ignored" <<< "$CHECK"; then
+    echo "$CHECK" >&2
+    cp -a "$BACKUP" "$CONF"
+    echo "error: check failed, previous ossec.conf restored, manager not restarted" >&2
+    exit 1
+fi
 systemctl restart wazuh-manager
 sleep 15
 echo "manager: $(systemctl is-active wazuh-manager)"
 echo "== agents' ar.conf (firewall-drop0 should be gone)"
 cat /var/ossec/etc/shared/ar.conf
-echo "== rule 100101 still loaded"
-grep -c 'rule id="100101"' /var/ossec/etc/rules/local_rules.xml
+echo "== rule 100101 (removed on 2026-12-24 when the Wazuh SOC Lab rules were rebuilt)"
+grep -l 'rule id="100101"' /var/ossec/etc/rules/*.xml || echo "not installed"
