@@ -181,6 +181,7 @@ The same two attacks handled **by hand** (pipeline switched off; I watched the W
 | 1.1.1.1 (clean, allowlisted) | **LOW, −20**: whitelisted by AbuseIPDB; "no action: allowlisted" |
 | The same IP again on the same machine within 60 minutes | Suppressed: no lookups, no message |
 | Dedupe logic, offline (`node tests/dedupe/run.js`) | 10/10: other machine, group or member is reported; a failed Telegram message does not hide the next alert; hidden repeats are counted |
+| Dedupe, live (2026-12-24, 10 alerts) | 10/10. With Telegram cut off, the first alert failed and raised rule 100720; after 5 minutes the same attack was reported, with "Repeats not shown since the last message: 1". Repeats gave no message; another machine, group or member each gave one. Five alerts came from replayed SSH logs; the other five were recorded alerts with changed fields, sent through the real Wazuh integration |
 | Reserved address 203.0.113.52 | No lookups ("never leaves the lab"); no action |
 | Webhook without the secret, with a wrong one, or with the right one from another IP | Rejected (403) |
 
