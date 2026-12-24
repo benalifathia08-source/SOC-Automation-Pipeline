@@ -94,6 +94,6 @@ lines += ['', 'What the columns mean: manual = alert→noticed, noticed→decide
           'auto = alert→Telegram message, message→approval (B: →name typed), approval→containment.', '',
           'Not counted: ' + '; '.join(excluded) + '.']
 out = '\n'.join(lines) + '\n'
-(HERE / 'summary.md').write_text(out, encoding='utf-8')
+(HERE / 'summary.md').write_text(out, encoding='utf-8', newline='\n')   # same bytes on Windows and Linux
 sys.stdout.reconfigure(encoding='utf-8')   # Windows uses cp1252 when the output is redirected
 print(out)
