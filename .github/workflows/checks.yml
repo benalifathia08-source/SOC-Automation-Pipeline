@@ -18,5 +18,7 @@ jobs:
           { cat scoring/score.js; echo; echo -n 'const FIXTURES = '; cat tests/scoring/fixtures.json; echo ';'; cat tests/scoring/runner.js; } | node -
       - name: Dedupe logic
         run: node tests/dedupe/run.js
+      - name: Alert coverage, from alert to offered action
+        run: node tests/coverage/run.js
       - name: Metrics table matches the raw runs
         run: python3 metrics/summarize.py > /dev/null && git diff --exit-code metrics/summary.md

@@ -3,8 +3,20 @@
 
 // Which Wazuh rules belong to which playbook. Anything else is reported but never acted on.
 const PLAYBOOKS = {
-  A: { name: 'SSH brute force from the internet', rules: ['5712', '5720', '5763'] },
+  A: { name: 'SSH brute force from the internet', rules: ['5712', '5720', '5763', '100110', '100111', '100112'] },
   B: { name: 'Privileged group changed by a non-approved account', rules: ['100505'] },
+  // Report only: no automatic action, a person investigates (see NEXT_STEPS)
+  C: { name: 'Active Directory credential theft', rules: ['100602', '100603', '100611', '100612', '100620', '100630', '100631', '100640', '100641', '100651'] },
+};
+
+// A login after a brute force. The attacker may already be inside, so this is a case of its own: the message about
+// the brute force just before it must never hide it as a repeat.
+const BREAKIN_RULES = ['100112'];
+
+// Shown in the message when a block alone is not enough, or when the pipeline does nothing by itself
+const NEXT_STEPS = {
+  breakin: ['End the open sessions of this user on the target', 'Change the password, and check SSH keys, sudo rights and new accounts', 'Read what the user did since the login'],
+  C: ['Find out who used the source computer or account at that time', 'Reset the passwords of the accounts involved', 'After a DCSync, treat every domain password as stolen, krbtgt included'],
 };
 
 // Agents whose compromise matters most (raises the score, see scoring/score.js)

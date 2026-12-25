@@ -45,7 +45,8 @@ const RULES = [
   },
   {
     id: 'R6', points: -40, reason: 'AbuseIPDB lists the IP as a known-good service',
-    when: (f) => ok('abuseipdb', f) && f.intel.abuseipdb.whitelisted === true,
+    // Not after a break-in: a login after a brute force is no less serious because the address is a known service
+    when: (f) => ok('abuseipdb', f) && f.intel.abuseipdb.whitelisted === true && !f.breakin,
   },
   {
     id: 'R7', points: 10, reason: 'A reputation lookup failed: unknown, not clean',
@@ -56,6 +57,16 @@ const RULES = [
   {
     id: 'R8', points: 60, reason: 'Privileged group changed by a non-approved account',
     when: (f) => f.playbook === 'B',
+  },
+
+  // ---- Serious by themselves, whatever the reputation says (added 2026-12-25) ----
+  {
+    id: 'R9', points: 60, reason: 'Login after a brute force: possible break-in',
+    when: (f) => f.breakin === true,
+  },
+  {
+    id: 'R10', points: 60, reason: 'Sign of credential theft in Active Directory',
+    when: (f) => f.playbook === 'C',
   },
 ];
 

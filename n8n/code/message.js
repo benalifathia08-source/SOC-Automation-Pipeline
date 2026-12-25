@@ -20,6 +20,7 @@ if (f.ip) {
   const tag = !f.ip.valid ? 'invalid' : f.ip.allowlisted ? `${f.ip.range}, allowlisted` : f.ip.range;
   lines.push(`Source IP: <code>${esc(f.ip.value)}</code> (${esc(tag)})`);
 }
+if (f.source) lines.push(`Source: ${esc(f.source)}`);
 if (f.user) lines.push(`${f.playbook === 'B' ? 'Actor' : 'User'}: <code>${esc(f.user.name)}</code>${f.user.protected ? ' (protected)' : ''}`);
 if (f.member) lines.push(`Member added: ${esc(f.member)}`);
 if (f.group) lines.push(`Group: ${esc(f.group)}`);
@@ -52,10 +53,12 @@ let action;
 if (f.playbook === 'A') {
   if (!f.ip?.valid || !f.ip.public) action = 'none: the source is not a public IPv4 address';
   else if (f.ip.allowlisted) action = 'none: the address is on the allowlist';
+  else if (!f.agent.can_respond) action = 'none: this machine is not set up for blocks';
   else action = `block <code>${esc(f.ip.value)}</code> on ${esc(f.agent.name)} for 1 hour`;
 } else if (f.playbook === 'B') {
   if (!f.user?.valid) action = 'none: the account name failed validation';
   else if (f.user.protected) action = 'none: protected account';
+  else if (!f.agent.can_respond) action = 'none: this machine is not set up for account changes';
   else action = `disable account <code>${esc(f.user.name)}</code>`;
 } else {
   action = 'none: report only';
@@ -63,6 +66,10 @@ if (f.playbook === 'A') {
 const possible = !action.startsWith('none');
 lines.push('');
 lines.push(`<b>Proposed action:</b> ${action}${possible && !v.approval ? ' (below the approval threshold: not offered)' : ''}`);
+if (f.next_steps.length) {
+  lines.push('<b>Next steps, by hand</b>');
+  for (const s of f.next_steps) lines.push(`• ${esc(s)}`);
+}
 lines.push(`<i>Alert ${esc(f.alert.id)} | rule ${esc(f.alert.rule_id)} level ${esc(f.alert.rule_level)} | ${esc(f.alert.timestamp)}</i>`);
 
 return [{

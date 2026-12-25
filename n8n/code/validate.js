@@ -31,16 +31,23 @@ const ruleId = String(a.rule?.id ?? '');
 const playbook = Object.keys(PLAYBOOKS).find((p) => PLAYBOOKS[p].rules.includes(ruleId)) ?? null;
 const agentName = String(a.agent?.name ?? '').slice(0, 64);
 
-const ip = classifyIp(d.srcip ?? win.ipAddress);
+const breakin = BREAKIN_RULES.includes(ruleId);
+
+// Windows writes IPv4 addresses as ::ffff:192.168.1.10
+const ip = classifyIp(String(d.srcip ?? win.ipAddress ?? '').replace(/^::ffff:/i, ''));
 // Playbook B acts on the account that made the change (the "actor"); the added member is context
 const user = classifyUser(playbook === 'B' ? win.subjectUserName : (d.srcuser ?? d.dstuser));
+// Playbook C: where the attack came from. Not the account in the event, which is often a victim and changes each time
+const source = playbook === 'C' ? [win.ipAddress, win.workstation, win.subjectUserName].filter((v) => v && v !== '-').join(' / ').slice(0, 200) : null;
 
 // What counts as "the same case". The same IP on another machine, or the same actor changing another group or
-// adding another member, is a new event and must be reported.
+// adding another member, is a new event and must be reported. So is a break-in after a brute force, per account.
 const low = (v) => String(v ?? '').slice(0, 200).toLowerCase();
 const key = JSON.stringify(
-  playbook === 'A' ? ['A', low(ip?.value), low(agentName)]
+  breakin ? ['A', 'break-in', low(ip?.value), low(d.dstuser), low(agentName)]
+    : playbook === 'A' ? ['A', low(ip?.value), low(agentName)]
     : playbook === 'B' ? ['B', low(user?.name), low(win.targetUserName), low(win.memberName ?? win.memberSid), low(agentName)]
+    : playbook === 'C' ? ['C', ruleId, low(source), low(agentName)]
       : ['-', ruleId, low(agentName)]);
 const previous = store.seen[key];
 if (previous && active(previous)) {
@@ -52,7 +59,7 @@ store.seen[key] = { first: now, count: 1, delivered: false };
 const cached = ip?.valid && ip.public ? store.cache[ip.value] : undefined;
 const facts = {
   playbook,
-  playbook_name: playbook ? PLAYBOOKS[playbook].name : 'Not mapped to a playbook (report only)',
+  playbook_name: breakin ? 'Possible break-in over SSH' : playbook ? PLAYBOOKS[playbook].name : 'Not mapped to a playbook (report only)',
   alert: {
     id: String(a.id ?? '').slice(0, 40),
     rule_id: ruleId,
@@ -65,9 +72,13 @@ const facts = {
     id: String(a.agent?.id ?? '').slice(0, 8),
     name: agentName,
     critical: CRITICAL_AGENTS.includes(agentName),
+    can_respond: (RESPONSE_AGENTS[playbook] ?? []).includes(String(a.agent?.id ?? '')),
   },
+  breakin,
   ip,
   user,
+  source,
+  next_steps: (breakin ? NEXT_STEPS.breakin : NEXT_STEPS[playbook]) ?? [],
   member: playbook === 'B' ? String(win.memberName ?? '').slice(0, 200) : null,
   group: playbook === 'B' ? String(win.targetUserName ?? '').slice(0, 64) : null,
   intel: cached ? { ...cached.intel, cached: true } : null,

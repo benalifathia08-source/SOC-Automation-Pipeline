@@ -778,5 +778,284 @@
       "lookup": false
     },
     "expect": "medium"
+  },
+  {
+    "name": "K1 break-in from an address with no bad reputation is high",
+    "facts": {
+      "playbook": "A",
+      "playbook_name": "SSH brute force from the internet",
+      "alert": {
+        "id": "fixture",
+        "rule_id": "100112",
+        "rule_level": 14,
+        "description": "sshd: possible break-in",
+        "timestamp": "2026-10-09T20:00:00.000+0000",
+        "mitre": [
+          "T1110"
+        ]
+      },
+      "agent": {
+        "id": "006",
+        "name": "tools",
+        "critical": false
+      },
+      "ip": {
+        "value": "203.0.113.10",
+        "valid": true,
+        "public": true,
+        "range": "public",
+        "allowlisted": false
+      },
+      "user": {
+        "name": "test1",
+        "valid": true,
+        "protected": false
+      },
+      "member": null,
+      "group": null,
+      "intel": {
+        "abuseipdb": {
+          "status": "ok",
+          "confidence": 24,
+          "reports": 850,
+          "reporters": 210,
+          "whitelisted": false,
+          "tor": false,
+          "usage": "Data Center/Web Hosting/Transit",
+          "isp": "fixture",
+          "country": "XX",
+          "last_reported": ""
+        },
+        "virustotal": {
+          "status": "ok",
+          "malicious": 0,
+          "suspicious": 2,
+          "harmless": 60,
+          "reputation": -25,
+          "owner": "fixture"
+        },
+        "otx": {
+          "status": "ok",
+          "pulses": 6
+        },
+        "cached": false,
+        "fetched_at": "2026-10-09T20:00:00Z"
+      },
+      "lookup": false,
+      "breakin": true
+    },
+    "expect": "high"
+  },
+  {
+    "name": "K2 break-in from a known-bad address is critical",
+    "facts": {
+      "playbook": "A",
+      "playbook_name": "SSH brute force from the internet",
+      "alert": {
+        "id": "fixture",
+        "rule_id": "100112",
+        "rule_level": 14,
+        "description": "sshd: possible break-in",
+        "timestamp": "2026-10-09T20:00:00.000+0000",
+        "mitre": [
+          "T1110"
+        ]
+      },
+      "agent": {
+        "id": "006",
+        "name": "tools",
+        "critical": false
+      },
+      "ip": {
+        "value": "203.0.113.10",
+        "valid": true,
+        "public": true,
+        "range": "public",
+        "allowlisted": false
+      },
+      "user": {
+        "name": "test1",
+        "valid": true,
+        "protected": false
+      },
+      "member": null,
+      "group": null,
+      "intel": {
+        "abuseipdb": {
+          "status": "ok",
+          "confidence": 100,
+          "reports": 850,
+          "reporters": 210,
+          "whitelisted": false,
+          "tor": false,
+          "usage": "Data Center/Web Hosting/Transit",
+          "isp": "fixture",
+          "country": "XX",
+          "last_reported": ""
+        },
+        "virustotal": {
+          "status": "ok",
+          "malicious": 12,
+          "suspicious": 2,
+          "harmless": 60,
+          "reputation": -25,
+          "owner": "fixture"
+        },
+        "otx": {
+          "status": "ok",
+          "pulses": 6
+        },
+        "cached": false,
+        "fetched_at": "2026-10-09T20:00:00Z"
+      },
+      "lookup": false,
+      "breakin": true
+    },
+    "expect": "critical"
+  },
+  {
+    "name": "K3 break-in from a known-good service is still high",
+    "facts": {
+      "playbook": "A",
+      "playbook_name": "SSH brute force from the internet",
+      "alert": {
+        "id": "fixture",
+        "rule_id": "100112",
+        "rule_level": 14,
+        "description": "sshd: possible break-in",
+        "timestamp": "2026-10-09T20:00:00.000+0000",
+        "mitre": [
+          "T1110"
+        ]
+      },
+      "agent": {
+        "id": "006",
+        "name": "tools",
+        "critical": false
+      },
+      "ip": {
+        "value": "203.0.113.12",
+        "valid": true,
+        "public": true,
+        "range": "public",
+        "allowlisted": true
+      },
+      "user": {
+        "name": "root",
+        "valid": true,
+        "protected": false
+      },
+      "member": null,
+      "group": null,
+      "intel": {
+        "abuseipdb": {
+          "status": "ok",
+          "confidence": 0,
+          "reports": 0,
+          "reporters": 0,
+          "whitelisted": true,
+          "tor": false,
+          "usage": "Content Delivery Network",
+          "isp": "fixture",
+          "country": "XX",
+          "last_reported": ""
+        },
+        "virustotal": {
+          "status": "ok",
+          "malicious": 0,
+          "suspicious": 0,
+          "harmless": 60,
+          "reputation": 20,
+          "owner": "fixture"
+        },
+        "otx": {
+          "status": "ok",
+          "pulses": 12
+        },
+        "cached": false,
+        "fetched_at": "2026-10-09T20:00:00Z"
+      },
+      "lookup": false,
+      "breakin": true
+    },
+    "expect": "high"
+  },
+  {
+    "name": "C1 DCSync on the domain controller is critical",
+    "facts": {
+      "playbook": "C",
+      "playbook_name": "Active Directory credential theft",
+      "alert": {
+        "id": "fixture",
+        "rule_id": "100631",
+        "rule_level": 14,
+        "description": "DCSync",
+        "timestamp": "2026-10-09T20:00:00.000+0000",
+        "mitre": [
+          "T1003.006"
+        ]
+      },
+      "agent": {
+        "id": "003",
+        "name": "DC01",
+        "critical": true
+      },
+      "ip": null,
+      "user": null,
+      "member": null,
+      "group": null,
+      "intel": null,
+      "lookup": false,
+      "source": "eve"
+    },
+    "expect": "critical"
+  },
+  {
+    "name": "C2 pass-the-hash pattern on a workstation is high",
+    "facts": {
+      "playbook": "C",
+      "playbook_name": "Active Directory credential theft",
+      "alert": {
+        "id": "fixture",
+        "rule_id": "100651",
+        "rule_level": 10,
+        "description": "Pass-the-hash pattern",
+        "timestamp": "2026-10-09T20:00:00.000+0000",
+        "mitre": [
+          "T1550.002"
+        ]
+      },
+      "agent": {
+        "id": "006",
+        "name": "tools",
+        "critical": false
+      },
+      "ip": {
+        "value": "192.168.145.130",
+        "valid": true,
+        "public": false,
+        "range": "private",
+        "allowlisted": true
+      },
+      "user": null,
+      "member": null,
+      "group": null,
+      "intel": {
+        "abuseipdb": {
+          "status": "skipped"
+        },
+        "virustotal": {
+          "status": "skipped"
+        },
+        "otx": {
+          "status": "skipped"
+        },
+        "cached": false,
+        "fetched_at": "2026-10-09T20:00:00Z"
+      },
+      "lookup": false,
+      "source": "WS01"
+    },
+    "expect": "high"
   }
 ]

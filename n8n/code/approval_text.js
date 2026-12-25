@@ -16,6 +16,7 @@ const lines = [
   `${ICON[v.severity]} ${md(v.severity.toUpperCase())} | score ${md(v.points)} | playbook ${md(f.playbook)}`,
   '',
   ...action,
+  ...(f.breakin ? ['The attacker may already be inside: a block is only the first step.'] : []),
   `Alert ${md(f.alert.id)} at ${md(f.alert.timestamp)}`,
   '',
   `No answer within ${APPROVAL_MINUTES} minutes = no action. The buttons open n8n on the lab network: use the laptop.`,

@@ -4,7 +4,7 @@
 
 | Fact | Type | Meaning |
 |---|---|---|
-| `f.playbook` | `'A'`, `'B'` or `null` | A = SSH brute force from the internet (rules 5712, 5720, 5763). B = privileged group changed by a non-approved account (rule 100505 of my AD Identity Detection Lab). `null` = not mapped to a playbook: reported only, never acted on |
+| `f.playbook` | `'A'`, `'B'`, `'C'` or `null` | A = SSH brute force from the internet (rules 5712, 5720, 5763, 100110, 100111) and a login after it (100112). C = Active Directory credential theft, report only. B = privileged group changed by a non-approved account (rule 100505 of my AD Identity Detection Lab). `null` = not mapped to a playbook: reported only, never acted on |
 | `f.alert.rule_id` | string | Wazuh rule ID, e.g. `'5712'` |
 | `f.alert.rule_level` | number | Wazuh rule level, 0–16 |
 | `f.alert.description` | string | Rule description |
@@ -19,6 +19,8 @@
 | `f.user` | object or `null` | Playbook B: the account that made the change (the "actor"). Playbook A: the user name from the SSH log, if any |
 | `f.user.valid` | boolean | Looks like a real sAMAccountName (≤ 20 safe characters) |
 | `f.user.protected` | boolean | On `PROTECTED_ACCOUNTS` (or invalid): the pipeline will never disable it |
+| `f.breakin` | boolean | A login after a brute force (rule 100112) |
+| `f.source` | string or `null` | Playbook C: the address, computer or account the attack came from |
 | `f.member`, `f.group` | string or `null` | Playbook B: the member added and the group changed |
 | `f.intel` | object or `null` | Reputation results; `null` when nothing was asked (playbook B) |
 | `f.intel.cached` | boolean | Results reused from the 24-hour cache |

@@ -10,7 +10,7 @@ const record = {
     rule_id: clip(f.alert.rule_id, 10),
     playbook: f.playbook ?? 'none',
     agent: clip(f.agent.name, 40),
-    target: clip(f.playbook === 'B' ? f.user?.name : f.ip?.value, 64),
+    target: clip(f.playbook === 'B' ? f.user?.name : f.source || f.ip?.value, 64),
     score: f.verdict.points,
     severity: f.verdict.severity,
     reasons: f.verdict.reasons.map((r) => r.id).join(','),

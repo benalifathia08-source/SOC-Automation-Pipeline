@@ -28,7 +28,7 @@ flowchart LR
   Intel["AbuseIPDB · VirusTotal · OTX"]
   TG["Telegram bot<br/>(analyst)"]
 
-  W -- "alert JSON + secret<br/>(rules 5712, 5720, 5763, 100505)" --> T
+  W -- "alert JSON + secret<br/>(17 rules, see the playbooks)" --> T
   T -- "public IPs only" --> Intel
   T -- "alert, reasons, Approve / Reject" --> TG
   TG -- "signed approval link (lab network)" --> T
@@ -41,8 +41,11 @@ flowchart LR
 
 | Playbook | Trigger | Proposed action | Verified by |
 |---|---|---|---|
-| **A** | SSH brute force (Wazuh rules 5712, 5720, 5763) | Block the source IP on the agent for 1 hour (`firewall-drop`, expiry enforced by the agent) | `iptables -C` on the agent → rule 100701 |
+| **A** | SSH brute force, fast or slow (Wazuh rules 5712, 5720, 5763, 100110, 100111), and a **login after a brute force** (100112, possible break-in) | Block the source IP on the agent for 1 hour (`firewall-drop`, expiry enforced by the agent) | `iptables -C` on the agent → rule 100701 |
 | **B** | A privileged AD group changed by a non-approved account (rule 100505, from my AD Identity Detection Lab project) | Disable that account (after a typed confirmation) | DC01 reads the account back from AD → rule 100711 |
+| **C** | Credential theft in Active Directory: password spraying, Kerberoasting, AS-REP roasting, DCSync, honeytoken use, pass-the-hash pattern (10 rules, 100602–100651) | None: report only, with the next steps to take by hand | — |
+
+Rules 100110–100112 come from my [Wazuh SOC Lab](https://github.com/benalifathia08-source/Wazuh-SOC-Lab), 100505 and the playbook C rules from my [AD Identity Detection Lab](https://github.com/benalifathia08-source/AD-Identity-Detection-Lab).
 
 ## Screenshots
 
@@ -93,7 +96,7 @@ Approve is only step 1: the account is disabled after its exact name is typed in
 
 1. **Wazuh** raises an alert. A custom integration (`wazuh/integrations/custom-n8n.py`) forwards only the playbook rules to n8n.
 2. **n8n webhook** accepts it only from the Wazuh server's IP **and** with the shared secret.
-3. **Validate and dedupe:** IPs and account names are used only if they pass strict checks (alerts carry attacker-controlled text). The same case within 60 minutes produces one message: the same IP on the same machine, or the same account making the same group change. A different machine, group or added member is a new message. A case only counts as reported once Telegram has accepted its message, and the next message says how many repeats were not shown.
+3. **Validate and dedupe:** IPs and account names are used only if they pass strict checks (alerts carry attacker-controlled text). The same case within 60 minutes produces one message: the same IP on the same machine, or the same account making the same group change. A different machine, group or added member is a new message, and so is a login after a brute force: the brute force message just before it never hides it. A case only counts as reported once Telegram has accepted its message, and the next message says how many repeats were not shown.
 4. **Enrich:** public IPs go to AbuseIPDB, VirusTotal and OTX, cached for 24 h. Private and reserved addresses never leave the lab.
 5. **Score:** an explainable points table → low / medium / high / critical, with every reason listed (see Scoring).
 6. **Telegram:** severity, reasons, reputation with links, and the proposed action. Low severity arrives silently.
@@ -116,7 +119,7 @@ Approve is only step 1: the account is disabled after its exact name is typed in
 - **Reversible and proven:** IP blocks expire after an hour on their own; every action is confirmed on the endpoint before the pipeline says "contained". A disabled account is re-enabled only by an administrator after the investigation, and AD's own events show who did what (4725 by the DC for the pipeline, 4722 by the admin for the undo).
 - **Audit trail in the SIEM:** every scored alert (rule 100721) and every outcome (rule 100722: sent / rejected / no answer / refused / typed name did not match, with click times and the command; 100723 at level 10 if an approved action failed) is written **before** the Telegram message to a local log that Wazuh reads. One search in the dashboard shows a case from alert to containment.
 - **Failures are loud:** any workflow failure is written by an n8n error workflow to the same local log → rule 100720 (level 12), with no network needed. Telegram steps retry 3 times.
-- **No silent automation:** a pre-existing automatic block on rule 100101 (no approval, no expiry) was disabled; the history showed it had once blocked one of the lab's own workstations, permanently. The rule still detects.
+- **No silent automation:** a pre-existing automatic block on rule 100101 (no approval, no expiry) was disabled; the history showed it had once blocked one of the lab's own workstations, permanently. The rule itself was removed on 2026-12-24, because it could hide a break-in ([why](https://github.com/benalifathia08-source/Wazuh-SOC-Lab)); 5763 and 100110–100112 replaced it.
 
 ## Threat model
 
@@ -133,7 +136,7 @@ The pipeline can block IPs and disable accounts, so it is a target in its own ri
 
 ## Scoring
 
-I wrote the points table; it lives in [`scoring/score.js`](scoring/score.js). Every fact it can use is documented in [`scoring/FACTS.md`](scoring/FACTS.md), and 14 test cases in [`tests/scoring/fixtures.json`](tests/scoring/fixtures.json) lock its behaviour (`scripts/Test-Scoring.ps1`).
+I wrote the points table; it lives in [`scoring/score.js`](scoring/score.js). Every fact it can use is documented in [`scoring/FACTS.md`](scoring/FACTS.md), and 19 test cases in [`tests/scoring/fixtures.json`](tests/scoring/fixtures.json) lock its behaviour (`scripts/Test-Scoring.ps1`).
 
 | Rule | Points | Why |
 |---|---|---|
@@ -145,6 +148,8 @@ I wrote the points table; it lives in [`scoring/score.js`](scoring/score.js). Ev
 | R6 AbuseIPDB whitelisted | −40 | Known-good service, not an attacker |
 | R7 A lookup failed | +10 | Unknown is never "safer" |
 | R8 Playbook B | +60 | A privileged group changed by a non-approved account is serious by itself |
+| R9 Login after a brute force | +60 | The attacker may already be inside. R6 does not apply here |
+| R10 Playbook C | +60 | Credential theft is serious by itself |
 
 Severity: 30+ medium, 60+ high, 90+ critical. High and critical are offered Approve / Reject.
 
@@ -182,6 +187,10 @@ The same two attacks handled **by hand** (pipeline switched off; I watched the W
 | The same IP again on the same machine within 60 minutes | Suppressed: no lookups, no message |
 | Dedupe logic, offline (`node tests/dedupe/run.js`) | 10/10: other machine, group or member is reported; a failed Telegram message does not hide the next alert; hidden repeats are counted |
 | Dedupe, live (2026-12-24, 10 alerts) | 10/10. With Telegram cut off, the first alert failed and raised rule 100720; after 5 minutes the same attack was reported, with "Repeats not shown since the last message: 1". Repeats gave no message; another machine, group or member each gave one. Five alerts came from replayed SSH logs; the other five were recorded alerts with changed fields, sent through the real Wazuh integration |
+| Alert coverage, offline (`node tests/coverage/run.js`) | 12/12: every rule sent by Wazuh has a playbook; a break-in is offered a block; a DCSync is critical and never leads to an action, even with a forged approval |
+| Break-in, live (2026-12-25, replayed logs) | Brute force, then a login 5 seconds later: two messages, HIGH, then **CRITICAL, 145**, 1.3 s after the alert. With the earlier dedupe logic, the second one is dropped (shown by the offline test) |
+| Break-in from a lab address, live | **HIGH, 80**, no block offered (lab addresses are never blocked), next steps shown |
+| DCSync, live (2026-12-25, a real replication request on DC01) | Rules 100630 and 100631: two messages, both **CRITICAL, 100**, within 1.5 s of the alert, no button |
 | Reserved address 203.0.113.52 | No lookups ("never leaves the lab"); no action |
 | Webhook without the secret, with a wrong one, or with the right one from another IP | Rejected (403) |
 
@@ -222,6 +231,8 @@ Attacks are **replayed log lines** (playbook A) or a scripted misuse of a delega
 - **A known-bad IP during an AbuseIPDB outage scores medium (55), so no buttons are offered.** *Fix later:* retry AbuseIPDB once before scoring, or a fallback rule that gives VirusTotal more weight when AbuseIPDB is unavailable.
 
 **Response**
+- After a break-in, the block stops the address but does not log the user out or change the password. The message lists these steps.
+- Playbook C takes no action: the account in these events can be the victim, so disabling it automatically could help the attacker.
 - Playbook B disables the actor but does not undo its change: the member it added stays in the privileged group until an administrator removes it. *Fix later:* a "remove the added member" action under the same approval.
 - Tier-0 accounts are never disabled automatically, by design: a compromised admin account is handled by hand. The same is true for every `svc_*` and `adm.*` account, and service accounts are a common target, so these alerts need a fast human answer.
 - Repeats of a case are counted, but only shown with its next message. If the case never comes back after the window, the count stays unseen (the alerts themselves are in Wazuh).
@@ -237,6 +248,9 @@ Attacks are **replayed log lines** (playbook A) or a scripted misuse of a delega
 - Telegram's API occasionally answers slowly (once 33 s instead of ~0.35 s), which delays the alert.
 
 **Coverage**
+- Not sent to the pipeline yet: Linux persistence (SSH keys, sudo), changes to domain controller logging, remote service creation and EDR alerts. They stay in Wazuh or the EDR console. Of playbook C, only DCSync was tested live through the pipeline.
+- Wazuh's rule 5763 stays silent for 60 seconds after it fires. If a second address attacks a real account in that minute, its brute force raises no alert, and neither does a login after it (seen in the live test).
+- A DCSync gives two messages, one per right that was used.
 - OTX pulses are not scored yet (so far: bad IPs had 2–50 pulses, the one clean IP had 0).
 - IPv6 sources are reported but neither looked up nor blocked.
 - File hashes are not looked up, because neither playbook has a file indicator. *Fix later:* a notify-only playbook on Wazuh file-integrity alerts.
